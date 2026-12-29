@@ -165,8 +165,10 @@ class ToolContext
         }
         $members = [$this->user->getKey() => ['id' => $this->member->getKey(), 'name' => $this->user->name]];
         if ($this->can('members:view')) {
-            foreach (Member::query()->whereBelongsTo($this->organization, 'organization')->with('user')->get() as $member) {
-                $members[$member->user_id] = ['id' => $member->getKey(), 'name' => $member->user->name];
+            $users = $this->organization->users()->toBase()->get(['users.id', 'users.name', 'members.id as member_id']);
+            foreach ($users as $user) {
+                /** @var object{id: string, name: string, member_id: string} $user */
+                $members[$user->id] = ['id' => $user->member_id, 'name' => $user->name];
             }
         }
 
