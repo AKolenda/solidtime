@@ -104,17 +104,21 @@ class Client extends Model implements AuditableContract
                 if ($this->is_archived) {
                     return false;
                 }
+
+                $cutoff = Carbon::now()->subMonths(self::CLOSED_AFTER_MONTHS);
+                $createdAt = $this->created_at;
+                $reopenedAt = $this->reopened_at;
+                if ($createdAt?->gte($cutoff) || $reopenedAt?->gte($cutoff)) {
+                    return false;
+                }
+
                 $latestProjectAt = array_key_exists('projects_max_created_at', $this->attributes)
                     ? $this->attributes['projects_max_created_at']
                     : $this->projects()->max('created_at');
-                $lastActivityAt = collect([
-                    $this->created_at,
-                    $this->reopened_at,
-                    $latestProjectAt !== null ? Carbon::parse($latestProjectAt) : null,
-                ])->filter()->max();
 
-                return $lastActivityAt !== null
-                    && $lastActivityAt->lt(Carbon::now()->subMonths(self::CLOSED_AFTER_MONTHS));
+                return $latestProjectAt !== null
+                    ? Carbon::parse($latestProjectAt)->lt($cutoff)
+                    : $createdAt !== null || $reopenedAt !== null;
             },
         );
     }
