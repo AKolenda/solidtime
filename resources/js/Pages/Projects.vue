@@ -96,24 +96,19 @@ const filterEndDate = ref(getLocalizedDayJs(getDayJsInstance()().format()).forma
 const activityQuery = useQuery({
     queryKey: computed(() => ['project-activity', filterStartDate.value, filterEndDate.value]),
     queryFn: async () => {
+        const response = await api.getAggregatedTimeEntries({
+            params: { organization: getCurrentOrganizationId()! },
+            queries: {
+                start: getLocalizedDayJs(filterStartDate.value).startOf('day').utc().format(),
+                end: getLocalizedDayJs(filterEndDate.value).endOf('day').utc().format(),
+                active: 'false',
+                group: 'project',
+            },
+        });
         const ids = new Set<string>();
-        let offset = 0;
-        let total = 0;
-        do {
-            const response = await api.getTimeEntries({
-                params: { organization: getCurrentOrganizationId()! },
-                queries: {
-                    start: getLocalizedDayJs(filterStartDate.value).startOf('day').utc().format(),
-                    end: getLocalizedDayJs(filterEndDate.value).endOf('day').utc().format(),
-                    active: 'false',
-                    limit: 500,
-                    offset,
-                },
-            });
-            response.data.forEach((entry) => entry.project_id && ids.add(entry.project_id));
-            total = response.meta.total;
-            offset += response.data.length;
-        } while (offset < total);
+        for (const group of response.data.grouped_data ?? []) {
+            if (group.key !== null) ids.add(group.key);
+        }
         return ids;
     },
 });
