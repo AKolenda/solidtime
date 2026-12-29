@@ -30,7 +30,9 @@ class Present
      */
     public static function timeEntry(array $entry, ?array $names = null, ?ToolContext $context = null): array
     {
-        $names ??= $context !== null ? self::names([$entry], $context) : ['projects' => [], 'tasks' => [], 'members' => []];
+        $names ??= $context !== null
+            ? self::names([$entry], $context, $context->visibleProjects())
+            : ['projects' => [], 'tasks' => [], 'members' => []];
         $running = ($entry['end'] ?? null) === null;
 
         return [
@@ -57,17 +59,30 @@ class Present
      * them. Members are keyed by user ID, which is what a time entry carries.
      *
      * @param  array<int, array<string, mixed>>  $entries
+     * @param  array<string, array<string, mixed>>|null  $projects  Cached projects shared by write previews and results
      * @return array{projects: array<string, string>, tasks: array<string, string>, members: array<string, array{id: string, name: string}>}
      */
-    public static function names(array $entries, ToolContext $context): array
+    public static function names(array $entries, ToolContext $context, ?array $projects = null): array
     {
+        if ($entries === []) {
+            return ['projects' => [], 'tasks' => [], 'members' => []];
+        }
+
         $projectIds = array_values(array_unique(array_filter(array_column($entries, 'project_id'), 'is_string')));
-        $projects = array_intersect_key($context->visibleProjects(), array_flip($projectIds));
+        if ($projectIds === []) {
+            $projectNames = [];
+        } elseif ($projects === null) {
+            $projectNames = $context->visibleProjectQuery()?->whereIn('id', $projectIds)->pluck('name', 'id')->all() ?? [];
+        } else {
+            $projects = array_intersect_key($projects, array_flip($projectIds));
+            $projectNames = array_map(fn (array $project): string => $project['name'], $projects);
+        }
+
         $taskIds = array_values(array_unique(array_filter(array_column($entries, 'task_id'), 'is_string')));
         $tasks = $taskIds === [] ? [] : ($context->visibleTaskQuery()?->whereIn('id', $taskIds)->pluck('name', 'id')->all() ?? []);
 
         return [
-            'projects' => array_map(fn (array $project): string => $project['name'], $projects),
+            'projects' => $projectNames,
             'tasks' => $tasks,
             'members' => $context->memberNames(),
         ];
