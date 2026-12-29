@@ -48,9 +48,8 @@ async function begin() {
             ? await props.context.loadOriginalEntries(entries.map((entry) => entry.id))
             : entries;
         if (request !== sequence) return;
-        originals.value = loaded.filter(
-            (entry) => entries.some((original) => original.id === entry.id) && entry.end
-        );
+        const entryIds = new Set(entries.map((entry) => entry.id));
+        originals.value = loaded.filter((entry) => entryIds.has(entry.id) && entry.end);
         if (originals.value.length !== entries.length || !originals.value.length) throw new Error();
         selectedId.value = originals.value[0]!.id;
         resetDraft();
