@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { AggregatedTimeEntries, AggregatedTimeEntriesQueryParams } from '@/packages/api/src';
+import type {
+    AggregatedTimeEntries,
+    AggregatedTimeEntriesQueryParams,
+    Project,
+} from '@/packages/api/src';
 import { useAggregatedTimeEntriesQuery } from '@/utils/useAggregatedTimeEntriesQuery';
 import { useProjectsQuery } from '@/utils/useProjectsQuery';
-import { useReportingStore } from '@/utils/useReporting';
 import { getCurrentMembershipId, getCurrentRole } from '@/utils/useUser';
 
 const props = defineProps<{
@@ -33,13 +36,20 @@ const { data, isPending, isError } = useAggregatedTimeEntriesQuery('weekly-jobs'
 });
 
 const { projects } = useProjectsQuery();
-const { getNameForReportingRowEntry } = useReportingStore();
+const projectsById = computed(() => {
+    const index = new Map<string, Project>();
+    for (const project of projects.value) {
+        if (!index.has(project.id)) index.set(project.id, project);
+    }
+    return index;
+});
 
 const jobs = computed(() => {
     const grouped = (data.value?.data as AggregatedTimeEntries | undefined)?.grouped_data ?? [];
     return grouped
         .filter((project) => !props.jobsOnly || project.key !== null)
         .map((project) => {
+            const details = project.key === null ? undefined : projectsById.value.get(project.key);
             const days = new Map<string, number>();
             for (const day of project.grouped_data ?? []) {
                 if (day.key !== null) days.set(day.key, day.seconds);
@@ -49,10 +59,8 @@ const jobs = computed(() => {
             );
             return {
                 key: project.key ?? 'none',
-                name: getNameForReportingRowEntry(project.key, 'project') ?? 'Unknown project',
-                color:
-                    projects.value.find((candidate) => candidate.id === project.key)?.color ??
-                    'var(--color-text-quaternary)',
+                name: project.key === null ? 'No Project' : (details?.name ?? 'Unknown project'),
+                color: details?.color ?? 'var(--color-text-quaternary)',
                 cells,
                 total: cells.reduce((sum, seconds) => sum + seconds, 0),
             };

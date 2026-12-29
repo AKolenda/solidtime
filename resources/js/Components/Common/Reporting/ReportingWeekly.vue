@@ -30,11 +30,11 @@ import {
 import {
     type AggregatedTimeEntries,
     type AggregatedTimeEntriesQueryParams,
+    type Member,
     type Organization,
 } from '@/packages/api/src';
 import { useAggregatedTimeEntriesQuery } from '@/utils/useAggregatedTimeEntriesQuery';
 import { useMembersQuery } from '@/utils/useMembersQuery';
-import { useReportingStore } from '@/utils/useReporting';
 import { getCurrentMembershipId, getCurrentRole, getCurrentUser } from '@/utils/useUser';
 
 type View = 'days' | 'weeks';
@@ -173,17 +173,21 @@ function secondsByUserAndDay(data: AggregatedTimeEntries | undefined) {
     return result;
 }
 
-const { getNameForReportingRowEntry } = useReportingStore();
+// Aggregate rows can include unselected people. Keep the first match from the full roster.
+const membersByUserId = computed(() => {
+    const index = new Map<string, Member>();
+    for (const member of members.value) {
+        if (!index.has(member.user_id)) index.set(member.user_id, member);
+    }
+    return index;
+});
 
 // Everyone in the report gets a row, so people with no hours show up as zeros.
 const rosterUserIds = computed<string[]>(() => {
     if (isEmployee) return [getCurrentUser().id];
+    const selected = new Set(selectedMembers.value);
     return members.value
-        .filter((member) =>
-            selectedMembers.value.length > 0
-                ? selectedMembers.value.includes(member.id)
-                : !member.is_placeholder
-        )
+        .filter((member) => (selected.size > 0 ? selected.has(member.id) : !member.is_placeholder))
         .map((member) => member.user_id);
 });
 
@@ -194,9 +198,13 @@ const rows = computed<Row[]>(() => {
         ? secondsByUserAndDay(noProjectResponse.value?.data as AggregatedTimeEntries | undefined)
         : new Map<string, Map<string, number>>();
 
+    const employee = isEmployee
+        ? { id: getCurrentMembershipId(), name: getCurrentUser().name }
+        : undefined;
     const userIds = new Set([...rosterUserIds.value, ...all.keys()]);
     return [...userIds]
         .map((userId) => {
+            const member = employee ?? membersByUserId.value.get(userId);
             const days = all.get(userId) ?? new Map<string, number>();
             const cells = columns.value.map((column) =>
                 column.days.reduce(
@@ -207,10 +215,8 @@ const rows = computed<Row[]>(() => {
             );
             return {
                 userId,
-                memberId: isEmployee
-                    ? (getCurrentMembershipId() ?? null)
-                    : (members.value.find((member) => member.user_id === userId)?.id ?? null),
-                name: getNameForReportingRowEntry(userId, 'user') ?? 'Unknown member',
+                memberId: member?.id ?? null,
+                name: member?.name ?? 'Unknown member',
                 cells,
                 total: cells.reduce((sum, seconds) => sum + seconds, 0),
             };
