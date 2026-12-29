@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Mcp\ToolContext;
-use App\Models\Member;
+use App\Models\Organization;
 use App\Service\PermissionStore;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Response;
@@ -32,8 +32,13 @@ class GetContext extends McpTool
 
     protected function run(array $input, ToolContext $context): Response
     {
-        $memberships = Member::query()->where('user_id', $context->user->getKey())->with('organization')->get()
-            ->map(fn (Member $member): array => ['organization_id' => $member->organization_id, 'organization' => $member->organization->name, 'member_id' => $member->getKey(), 'role' => $member->role])
+        $memberships = $context->user->organizations()->get(['organizations.id', 'organizations.name'])
+            ->map(fn (Organization $organization): array => [
+                'organization_id' => $organization->getKey(),
+                'organization' => $organization->name,
+                'member_id' => $organization->membership->id,
+                'role' => $organization->membership->role,
+            ])
             ->values()->all();
 
         return Response::json([
