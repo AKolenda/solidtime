@@ -68,31 +68,28 @@ class SummarizeTime extends McpTool
         if ($groups === null) {
             return null;
         }
-        $names = $this->names($type, array_values(array_filter(array_column($groups, 'key'), 'is_string')), $context);
 
         return array_map(fn (array $group): array => array_filter([
             'key' => $group['key'] ?? null,
-            'name' => $names[$group['key'] ?? ''] ?? null,
+            'name' => $this->groupName($type, $group['key'] ?? null, $context),
             'hours' => Present::hours($group['seconds'] ?? 0),
             'grouped_by' => $group['grouped_type'] ?? null,
             'groups' => $this->groups($group['grouped_data'] ?? null, $group['grouped_type'] ?? null, $context),
         ], fn (mixed $value): bool => $value !== null), $groups);
     }
 
-    /**
-     * @param  array<int, string>  $keys
-     * @return array<string, string>
-     */
-    private function names(?string $type, array $keys, ToolContext $context): array
+    private function groupName(?string $type, mixed $key, ToolContext $context): ?string
     {
-        $names = match ($type) {
-            'project' => array_map(fn (array $project): string => $project['name'], $context->visibleProjects()),
-            'task' => $context->visibleTaskNames(),
-            'client' => $context->clientNames(),
-            'user' => array_map(fn (array $member): string => $member['name'], $context->memberNames()),
-            default => [],
-        };
+        if (! is_string($key)) {
+            return null;
+        }
 
-        return array_intersect_key($names, array_flip($keys));
+        return match ($type) {
+            'project' => $context->visibleProjects()[$key]['name'] ?? null,
+            'task' => $context->visibleTaskNames()[$key] ?? null,
+            'client' => $context->clientNames()[$key] ?? null,
+            'user' => $context->memberNames()[$key]['name'] ?? null,
+            default => null,
+        };
     }
 }
