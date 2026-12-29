@@ -117,12 +117,13 @@ function formatSize(bytes: number | null) {
     return bytes === null ? '—' : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
+const dateFormatter = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+});
+
 function formatDate(value: string | null) {
-    return value === null
-        ? '—'
-        : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
-              new Date(value)
-          );
+    return value === null ? '—' : dateFormatter.format(new Date(value));
 }
 </script>
 
