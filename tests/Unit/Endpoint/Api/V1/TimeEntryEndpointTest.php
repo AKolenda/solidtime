@@ -846,7 +846,8 @@ class TimeEntryEndpointTest extends ApiEndpointTestAbstract
         TimeEntry::factory()
             ->forOrganization($data->organization)
             ->forMember($data->member)
-            ->createMany(1001);
+            ->count(1001)
+            ->insert();
         Passport::actingAs($data->user);
 
         // Act
