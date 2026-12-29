@@ -44,13 +44,12 @@ class ListTags extends McpTool
         if (isset($input['search']) && trim($input['search']) !== '') {
             $query->where('name', 'ilike', '%'.addcslashes(trim($input['search']), '%_\\').'%');
         }
-        $count = (clone $query)->count();
-        $tags = $query->orderBy('created_at', 'desc')->orderBy('id')->limit(500)->get();
+        [$tags, $count, $truncated] = $this->fetchList($query, 500);
 
         return Response::json([
             'tags' => $tags->map(fn (Tag $tag): array => ['id' => $tag->getKey(), 'name' => $tag->name])->all(),
             'count' => $count,
-            'truncated' => $count > 500,
+            'truncated' => $truncated,
         ]);
     }
 }

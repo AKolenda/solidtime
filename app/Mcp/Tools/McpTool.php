@@ -12,6 +12,9 @@ use App\Models\Member;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\JsonSchema\JsonSchema as JsonSchemaFactory;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -56,6 +59,24 @@ abstract class McpTool extends Tool
      * @param  array<string, mixed>  $input  validated arguments
      */
     abstract protected function run(array $input, ToolContext $context): Response;
+
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return array{Collection<int, TModel>, int, bool}
+     */
+    protected function fetchList(Builder $query, int $limit): array
+    {
+        $items = (clone $query)->orderBy('created_at', 'desc')->orderBy('id')->limit($limit + 1)->get();
+        $count = $items->count();
+        if ($count > $limit) {
+            $items->pop();
+            $count = $query->count();
+        }
+
+        return [$items, $count, $count > $limit];
+    }
 
     /**
      * @return array<string, mixed>

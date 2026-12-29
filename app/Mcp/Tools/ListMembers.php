@@ -44,8 +44,7 @@ class ListMembers extends McpTool
         if (isset($input['search']) && trim($input['search']) !== '') {
             $query->whereHas('user', fn ($user) => $user->where('name', 'ilike', '%'.addcslashes(trim($input['search']), '%_\\').'%'));
         }
-        $count = (clone $query)->count();
-        $members = $query->orderBy('created_at', 'desc')->orderBy('id')->limit(500)->get();
+        [$members, $count, $truncated] = $this->fetchList($query, 500);
 
         return Response::json([
             'members' => $members->map(fn (Member $member): array => [
@@ -56,7 +55,7 @@ class ListMembers extends McpTool
                 'is_placeholder' => $member->user->is_placeholder,
             ])->all(),
             'count' => $count,
-            'truncated' => $count > 500,
+            'truncated' => $truncated,
         ]);
     }
 }

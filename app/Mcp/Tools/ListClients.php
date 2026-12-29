@@ -53,13 +53,12 @@ class ListClients extends McpTool
         if (isset($input['search']) && trim($input['search']) !== '') {
             $query->where('name', 'ilike', '%'.addcslashes(trim($input['search']), '%_\\').'%');
         }
-        $count = (clone $query)->count();
-        $clients = $query->orderBy('created_at', 'desc')->orderBy('id')->limit(500)->get();
+        [$clients, $count, $truncated] = $this->fetchList($query, 500);
 
         return Response::json([
             'clients' => $clients->map(fn (Client $client): array => ['id' => $client->getKey(), 'name' => $client->name, 'is_archived' => $client->archived_at !== null])->all(),
             'count' => $count,
-            'truncated' => $count > 500,
+            'truncated' => $truncated,
         ]);
     }
 }
