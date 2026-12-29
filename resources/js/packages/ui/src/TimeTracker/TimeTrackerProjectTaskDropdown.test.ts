@@ -1,6 +1,7 @@
 /* eslint-disable vue/one-component-per-file */
 import { mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Storage } from 'happy-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, onMounted } from 'vue';
 import TimeTrackerProjectTaskDropdown from './TimeTrackerProjectTaskDropdown.vue';
 import type { Client, Project, Task } from '@/packages/api/src';
@@ -63,10 +64,14 @@ async function openDropdown() {
 
 describe('TimeTrackerProjectTaskDropdown', () => {
     beforeEach(() => {
-        localStorage.clear();
+        vi.stubGlobal('localStorage', new Storage());
         HTMLElement.prototype.setPointerCapture = vi.fn();
         HTMLElement.prototype.hasPointerCapture = vi.fn(() => true);
         HTMLElement.prototype.releasePointerCapture = vi.fn();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
     it('resizes by pointer and saves the size for the current user', async () => {
