@@ -51,10 +51,12 @@ class ListTasks extends McpTool
         if ($done !== 'all') {
             $done === 'true' ? $query->whereNotNull('done_at') : $query->whereNull('done_at');
         }
-        $count = (clone $query)->count();
-        $tasks = $query->orderBy('created_at', 'desc')->orderBy('id')->limit(300)->get()
-            ->map(fn (Task $task): array => Present::task((new TaskResource($task))->toArray(request())))->all();
+        [$tasks, $count, $truncated] = $this->fetchList($query, 300);
 
-        return Response::json(['tasks' => $tasks, 'count' => $count, 'truncated' => $count > 300]);
+        return Response::json([
+            'tasks' => $tasks->map(fn (Task $task): array => Present::task((new TaskResource($task))->toArray(request())))->all(),
+            'count' => $count,
+            'truncated' => $truncated,
+        ]);
     }
 }
