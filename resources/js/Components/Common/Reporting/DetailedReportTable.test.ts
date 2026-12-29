@@ -1,5 +1,6 @@
 import { shallowMount, flushPromises } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Storage } from 'happy-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DetailedReportTable from './DetailedReportTable.vue';
 import DetailedReportTableRow from './DetailedReportTableRow.vue';
 import TimeEntryEditModal from '@/packages/ui/src/TimeEntry/TimeEntryEditModal.vue';
@@ -32,13 +33,16 @@ vi.mock('@/utils/permissions', () => ({
 
 describe('DetailedReportTable task corrections', () => {
     beforeEach(() => {
-        localStorage.clear();
+        vi.stubGlobal('localStorage', new Storage());
         permissionState.updateAll = true;
         permissionState.updateOwn = true;
     });
 
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it('passes every original entry to the editor and forwards the selected entry correction', async () => {
-        localStorage.clear();
         const first: TimeEntry = {
             id: 'first',
             description: 'Turning',
