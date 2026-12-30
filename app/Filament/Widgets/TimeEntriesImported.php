@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Support\DashboardTrend;
 use App\Models\TimeEntry;
 use Filament\Widgets\ChartWidget;
-use Flowframe\Trend\Trend;
 use Flowframe\Trend\TrendValue;
 
 class TimeEntriesImported extends ChartWidget
@@ -29,7 +29,7 @@ class TimeEntriesImported extends ChartWidget
         } else {
             $start = now()->subWeek();
         }
-        $trend = Trend::query(
+        $trend = DashboardTrend::query(
             TimeEntry::query()->where('is_imported', '=', true)
         )
             ->between(
