@@ -6,6 +6,7 @@ namespace Tests\Unit\Filament\Widgets;
 
 use App\Filament\Widgets\TimeEntriesCreated;
 use App\Models\TimeEntry;
+use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\UsesClass;
 
@@ -74,25 +75,24 @@ class TimeEntriesCreatedWidgetTest extends ChartWidgetTestCase
 
     public function test_year_filter_counts_time_entries_created_in_the_last_year_per_month(): void
     {
-        // Arrange
-        TimeEntry::factory()->createMany([
-            ['created_at' => now()->subDay(), 'is_imported' => false],
-            ['created_at' => now()->subMonths(3), 'is_imported' => false],
-            ['created_at' => now()->subMonths(3), 'is_imported' => true],
-            ['created_at' => now()->subYears(2), 'is_imported' => false],
-        ]);
+        foreach (self::ANNUAL_CHART_CASES as $case) {
+            $start = CarbonImmutable::parse($case['start'], 'UTC');
+            $end = CarbonImmutable::parse($case['end'], 'UTC');
+            $this->travelTo($end);
 
-        // Act
-        $response = Livewire::test(TimeEntriesCreated::class)
-            ->set('filter', 'year');
+            TimeEntry::factory()->createMany([
+                ['created_at' => $start->subDay(), 'is_imported' => false],
+                ['created_at' => $start->subSecond(), 'is_imported' => false],
+                ['created_at' => $start, 'is_imported' => false],
+                ['created_at' => $start->addDays(60), 'is_imported' => true],
+                ['created_at' => $end, 'is_imported' => false],
+                ['created_at' => $end->addSecond(), 'is_imported' => false],
+            ]);
 
-        // Assert
-        $response->assertSuccessful();
-        $data = $this->getChartData($response);
-        $this->assertSame(2, $this->sumOfChartData($data));
-        $this->assertCount(13, $data['labels']);
-        $this->assertSame(now()->subYear()->format('Y-m'), $data['labels']->first());
-        $this->assertSame(now()->format('Y-m'), $data['labels']->last());
+            $response = Livewire::test(TimeEntriesCreated::class)->set('filter', 'year');
+
+            $this->assertAnnualChart($response, 2, $case['labels'], $case['entries']);
+        }
     }
 
     public function test_unknown_filter_falls_back_to_last_week(): void

@@ -6,6 +6,7 @@ namespace Tests\Unit\Filament\Widgets;
 
 use App\Filament\Widgets\UserRegistrations;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\UsesClass;
 
@@ -75,25 +76,25 @@ class UserRegistrationsWidgetTest extends ChartWidgetTestCase
 
     public function test_year_filter_counts_users_registered_in_the_last_year_per_month(): void
     {
-        // Arrange
-        User::factory()->createMany([
-            ['created_at' => now()->subDay(), 'is_placeholder' => false],
-            ['created_at' => now()->subMonths(3), 'is_placeholder' => false],
-            ['created_at' => now()->subMonths(3), 'is_placeholder' => true],
-            ['created_at' => now()->subYears(2), 'is_placeholder' => false],
-        ]);
+        foreach (self::ANNUAL_CHART_CASES as $case) {
+            $start = CarbonImmutable::parse($case['start'], 'UTC');
+            $end = CarbonImmutable::parse($case['end'], 'UTC');
+            $this->travelTo($end);
 
-        // Act
-        $response = Livewire::test(UserRegistrations::class)
-            ->set('filter', 'year');
+            User::query()->whereKey(auth()->id())->update(['created_at' => $end]);
+            User::factory()->createMany([
+                ['created_at' => $start->subDay(), 'is_placeholder' => false],
+                ['created_at' => $start->subSecond(), 'is_placeholder' => false],
+                ['created_at' => $start, 'is_placeholder' => false],
+                ['created_at' => $start->addDays(60), 'is_placeholder' => true],
+                ['created_at' => $end, 'is_placeholder' => false],
+                ['created_at' => $end->addSecond(), 'is_placeholder' => false],
+            ]);
 
-        // Assert
-        $response->assertSuccessful();
-        $data = $this->getChartData($response);
-        $this->assertSame(3, $this->sumOfChartData($data));
-        $this->assertCount(13, $data['labels']);
-        $this->assertSame(now()->subYear()->format('Y-m'), $data['labels']->first());
-        $this->assertSame(now()->format('Y-m'), $data['labels']->last());
+            $response = Livewire::test(UserRegistrations::class)->set('filter', 'year');
+
+            $this->assertAnnualChart($response, 3, $case['labels'], $case['registrations']);
+        }
     }
 
     public function test_unknown_filter_falls_back_to_last_week(): void
