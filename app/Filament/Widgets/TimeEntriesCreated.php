@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Support\DashboardTrend;
 use App\Models\TimeEntry;
 use Filament\Widgets\ChartWidget;
-use Flowframe\Trend\Trend;
 use Flowframe\Trend\TrendValue;
 
 class TimeEntriesCreated extends ChartWidget
@@ -20,21 +20,22 @@ class TimeEntriesCreated extends ChartWidget
     protected function getData(): array
     {
         $filter = $this->filter;
+        $end = now();
         if ($filter === 'week') {
-            $start = now()->subWeek();
+            $start = $end->copy()->subWeek();
         } elseif ($filter === 'month') {
-            $start = now()->subMonth();
+            $start = $end->copy()->subMonth();
         } elseif ($filter === 'year') {
-            $start = now()->subYear();
+            $start = $end->copy()->subYear();
         } else {
-            $start = now()->subWeek();
+            $start = $end->copy()->subWeek();
         }
-        $trend = Trend::query(
+        $trend = DashboardTrend::query(
             TimeEntry::query()->where('is_imported', '=', false)
         )
             ->between(
                 start: $start,
-                end: now(),
+                end: $end,
             )
             ->perDay();
 
