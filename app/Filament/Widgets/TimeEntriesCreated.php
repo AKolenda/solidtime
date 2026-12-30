@@ -20,21 +20,22 @@ class TimeEntriesCreated extends ChartWidget
     protected function getData(): array
     {
         $filter = $this->filter;
+        $end = now();
         if ($filter === 'week') {
-            $start = now()->subWeek();
+            $start = $end->copy()->subWeek();
         } elseif ($filter === 'month') {
-            $start = now()->subMonth();
+            $start = $end->copy()->subMonth();
         } elseif ($filter === 'year') {
-            $start = now()->subYear();
+            $start = $end->copy()->subYear();
         } else {
-            $start = now()->subWeek();
+            $start = $end->copy()->subWeek();
         }
         $trend = DashboardTrend::query(
             TimeEntry::query()->where('is_imported', '=', false)
         )
             ->between(
                 start: $start,
-                end: now(),
+                end: $end,
             )
             ->perDay();
 
